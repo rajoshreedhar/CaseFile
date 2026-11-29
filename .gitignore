@@ -1,0 +1,17 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+
+# Godot 4
+.godot/
+*.translation
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
