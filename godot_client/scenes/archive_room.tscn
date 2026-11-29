@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://b1gvvdnxxr765"]
+
+[ext_resource type="PackedScene" uid="uid://5qr7k40nbjts" path="res://player.tscn" id="1_player"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_desk"]
+size = Vector2(64, 32)
+
+[node name="ArchiveRoom" type="Node2D" unique_id=1815257277]
+
+[node name="Floor" type="ColorRect" parent="." unique_id=1171098459]
+offset_right = 640.0
+offset_bottom = 360.0
+color = Color(0.11, 0.09, 0.12, 1)
+
+[node name="Desk" type="StaticBody2D" parent="." unique_id=229610847]
+position = Vector2(240, 180)
+
+[node name="DeskVisual" type="ColorRect" parent="Desk" unique_id=1775019875]
+offset_left = -32.0
+offset_top = -16.0
+offset_right = 32.0
+offset_bottom = 16.0
+color = Color(0.32, 0.21, 0.14, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Desk" unique_id=1286568104]
+shape = SubResource("RectangleShape2D_desk")
+
+[node name="Player" parent="." unique_id=452237895 instance=ExtResource("1_player")]
+position = Vector2(320, 180)
