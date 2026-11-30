@@ -173,19 +173,29 @@ CaseFile/
 
 Separate **Logic (the truth graph)** from **Story (the prose)**. A constraint solver (Z3 or OR-Tools CP-SAT) in `casegen/` generates the mystery structure and mathematically proves it has **exactly one solvable answer**.
 
-1. **Solver variables:** `killer`, `crime_room`, `crime_time`, `means`, `motive`, `loc[suspect, time]`, `locked[room, time]`, `evidence[clue]`, and `knows[suspect, fact]`.
+1. **Solver variables:** `crime_type`, `culprit` (plus optional `accomplice`), `target` (victim, vault, document, or room), `crime_room`, `crime_time`, `means`, `motive`, `loc[suspect, time]`, `locked[room, time]`, `evidence[clue]`, and `knows[suspect, fact]`.
 2. **World & mystery constraints:**
-   - *Opportunity:* `loc[killer, crime_time] == crime_room`.
-   - *Means access:* the killer must visit the room holding `means` at or before `crime_time`.
+   - *Opportunity:* `loc[culprit, crime_time] == crime_room`.
+   - *Means access:* the culprit must visit the room holding `means` at or before `crime_time`.
    - *Witnesses & locks:* suspects in the same room at the same time observe each other; locked rooms block movement without a key.
-   - *Lies & red herrings:* the killer lies about their `loc` at `crime_time`; optionally 1 innocent suspect lies about an unrelated secret so not every lie points at the killer.
-3. **Unique-solution verification:**
+   - *Lies & red herrings:* the culprit lies about their `loc` at `crime_time`; optionally 1 innocent suspect lies about an unrelated secret so not every lie points at the culprit.
+3. **Multi-crime templates (same engine, swapped constraints):**
+   - *Murder:* `target` is a person; victim cannot testify after `crime_time`.
+   - *Robbery / Heist:* `target` is a guarded/locked item; forced entry or disabled lock; supports 2-person jobs (distraction + grab) and hiding the stolen item.
+   - *Theft / Espionage:* quiet entry with no body; everyone remains alive to lie; culprit hides possession.
+   - *Blackmail / Forgery:* no physical weapon; trail consists of letters, forged records, and who learned a secret at `t1` (heavy on bluffing and contradictions).
+   - *Arson / Sabotage:* timed fuse/accelerant; can destroy or block evidence if investigated too late.
+4. **One shared universe:**
+   - All cases take place in the same persistent world (the Archive and its surrounding estate/factions) with a **recurring cast** and carry-over relationships.
+   - Past cases can feed into future ones (e.g., a theft in Case #1 becomes the motive or means for a murder in Case #2).
+   - ModernBERT NLI validates the final written theory across `(culprit, crime_type, target, means, motive)` regardless of crime type.
+5. **Unique-solution verification:**
    - Solve for a valid ground-truth world `W`.
    - Extract only the **observable clues** (physical evidence + honest witness observations + detectable lies).
-   - Query the solver: *"Given only these observable clues, does any alternative `(killer, means, motive)` exist?"*
+   - Query the solver: *"Given only these observable clues, does any alternative `(culprit, crime_type, target, means, motive)` exist?"*
    - If ambiguous, add another clue/observation from `W` and re-check until the alternative query returns `UNSAT` (unique solution proven).
-4. **Structured Case JSON:** export atomic `facts`, `claims`, `knows`, and `solution` into `web_client/public/cases/`. These atomic propositions feed directly into ModernBERT NLI, gossip, and bluff checks.
-5. **Story layering:** templates or an LLM (offline or via the optional proxy) render atmospheric dialogue and clue descriptions on top of the verified JSON—the prose layer never invents or alters facts.
+6. **Structured Case JSON:** export atomic `facts`, `claims`, `knows`, and `solution` into `web_client/public/cases/`. These atomic propositions feed directly into ModernBERT NLI, gossip, and bluff checks.
+7. **Story layering:** templates or an LLM (offline or via the optional proxy) render atmospheric dialogue and clue descriptions on top of the verified JSON—the prose layer never invents or alters facts.
 
 ---
 
