@@ -169,7 +169,47 @@ CaseFile/
 
 ---
 
-## 8. Roadmap
+## 8. Dynamic Story Generation & Logic Solver
+
+Separate **Logic (the truth graph)** from **Story (the prose)**. A constraint solver (Z3 or OR-Tools CP-SAT) in `casegen/` generates the mystery structure and mathematically proves it has **exactly one solvable answer**.
+
+1. **Solver variables:** `killer`, `crime_room`, `crime_time`, `means`, `motive`, `loc[suspect, time]`, `locked[room, time]`, `evidence[clue]`, and `knows[suspect, fact]`.
+2. **World & mystery constraints:**
+   - *Opportunity:* `loc[killer, crime_time] == crime_room`.
+   - *Means access:* the killer must visit the room holding `means` at or before `crime_time`.
+   - *Witnesses & locks:* suspects in the same room at the same time observe each other; locked rooms block movement without a key.
+   - *Lies & red herrings:* the killer lies about their `loc` at `crime_time`; optionally 1 innocent suspect lies about an unrelated secret so not every lie points at the killer.
+3. **Unique-solution verification:**
+   - Solve for a valid ground-truth world `W`.
+   - Extract only the **observable clues** (physical evidence + honest witness observations + detectable lies).
+   - Query the solver: *"Given only these observable clues, does any alternative `(killer, means, motive)` exist?"*
+   - If ambiguous, add another clue/observation from `W` and re-check until the alternative query returns `UNSAT` (unique solution proven).
+4. **Structured Case JSON:** export atomic `facts`, `claims`, `knows`, and `solution` into `web_client/public/cases/`. These atomic propositions feed directly into ModernBERT NLI, gossip, and bluff checks.
+5. **Story layering:** templates or an LLM (offline or via the optional proxy) render atmospheric dialogue and clue descriptions on top of the verified JSON—the prose layer never invents or alters facts.
+
+---
+
+## 9. Reinforcement Learning (RL) Plan
+
+RL controls **high-level character tactics and balancing**, never raw case facts or NLI truth checks.
+
+1. **Suspect Interrogation Policy (replaces static reaction matrix):**
+   - *Goal:* suspects try to keep their secret hidden without contradicting their `claim_record`.
+   - *State:* `stress`, `trust`, `player_tone`, topic sensitivity, evidence known to the suspect, prior claims, turn count.
+   - *Actions (dialogue tactics):* `deny_firmly`, `deflect`, `partial_truth`, `blame_other_suspect`, `play_victim`, `stall`, `crack_and_confess`.
+   - *Reward:* `+` hiding secrets and preserving trust; `−` contradicting prior claims (NLI-checked) or involuntarily slipping under high stress.
+   - The chosen tactic is phrased by the template/LLM layer.
+2. **Strategic Gossip & Cover-Up (between scenes):**
+   - Killer/accomplices run a lightweight policy to choose `warn(suspect, fact)`, `coordinate_alibi`, `frame(suspect)`, or `stay_quiet` based on what the player has already uncovered.
+3. **Offline RL Detective (automated QA + optional Rival NPC):**
+   - Wrap the headless case state in a Python Gymnasium environment and train an RL Detective (PPO) to question suspects, pick tones, bluff, and present contradictions.
+   - *QA use:* filter generated cases in `casegen/` by turns-to-solve so cases are neither trivial (< 3 turns) nor dead-ends.
+   - *Gameplay use:* optionally ship the policy as a Rival Detective NPC racing the player.
+4. **Browser deployment:** train offline in Python (`ml/` + `casegen/`); export small MLP policies (< 50 KB ONNX) to run in the existing ML Web Worker, or use lightweight online contextual bandits in TypeScript for mid-run adaptation.
+
+---
+
+## 10. Roadmap
 
 | Phase | Goal | Key deliverables |
 |---|---|---|
@@ -181,13 +221,13 @@ CaseFile/
 | **5. ML in browser** | Smart | Worker + transformers.js, tone classifier → stress/trust, NLI contradiction checks |
 | **6. Board + theory** | Deduce | Investigation board (drag/connect), present-evidence, final written theory scored by NLI |
 | **7. Gossip + bluff** | Strategy | Knowledge graph, gossip ticks, bluff detection + validation |
-| **8. Case generation** | Replay | Python generator + solver, pack of verified cases, case loader |
+| **8. Case gen + RL** | Replay | Python generator + logic solver, RL suspect/gossip policies & QA playtester, verified case pack |
 | **9. Optional LLM** | Polish | Serverless proxy, live dialogue mode, rate limiting |
 | **10. Ship** | Release | Static deploy (GitHub Pages / Netlify / Cloudflare Pages), perf pass, model caching |
 
 ---
 
-## 9. Risks & Mitigations
+## 11. Risks & Mitigations
 
 | Risk | Mitigation |
 |---|---|
