@@ -6,8 +6,23 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 .env
+.env.*
 
-# Godot 4
+# Node / Web Client (Three.js + Vite)
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+
+# ML checkpoints (keep quantized ONNX exports intentional)
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+wandb/
+
+# Godot 4 (legacy)
 .godot/
 *.translation
 
